@@ -45,4 +45,13 @@ export default function() {
         });
         errorRate.add(!result);
     });
+    group("host that already has www goes to the fallback", function() {
+        let res = http.get("http://www.wyrihaximus.net:7132/");
+        let result = check(res, {
+            "is status 301": (r) => r.status === 301,
+            "location header is set": (r) => r.headers.Location !== undefined,
+            "location header is set with correct value": (r) => r.headers.Location === "https://blog.wyrihaximus.net/",
+        });
+        errorRate.add(!result);
+    });
 };

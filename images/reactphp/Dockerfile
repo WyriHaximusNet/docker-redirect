@@ -19,6 +19,6 @@ COPY --from=install-dependencies /opt/app/vendor/ /opt/app/vendor/
 
 USER root
 RUN chown app:app /opt/app/ -Rf
-USER app
+USER 1000
 
 ENTRYPOINT ["php", "/opt/app/app.php"]

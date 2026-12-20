@@ -91,7 +91,7 @@ jobs:
       - supported-arch-matrix
       - generate-image-strategy
       - lint-dockerfile
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.platform == 'linux/arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     steps:
       - name: Prepare
         run: |
@@ -102,8 +102,6 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: ${{ env.REGISTRY_IMAGE }}
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
       - uses: actions/checkout@v4
       - run: cp -R $(echo -e "./images/$(ls ./images/ | shuf -n 1)") ./images/random
         if: matrix.image == 'random'
@@ -125,7 +123,7 @@ jobs:
       - supported-arch-matrix
       - generate-image-strategy
       - build-docker-image
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.platform == 'linux/arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     steps:
       - name: Prepare
         run: |
@@ -152,64 +150,24 @@ jobs:
         platform: ${{ fromJson(needs.supported-arch-matrix.outputs.arch) }}
         image: ${{ fromJson(needs.generate-image-strategy.outputs.images) }}
         rule: ${{ fromJson(needs.generate-rule-strategy.outputs.rules) }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.platform == 'linux/arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     steps:
       - name: Prepare
         run: |
           platform=${{ matrix.platform }}
           echo "PLATFORM_PAIR=${platform//\//-}" >> $GITHUB_ENV
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: docker-image-${{ matrix.image }}-${{ env.PLATFORM_PAIR }}
           path: /tmp/docker-image
       - run: docker load --input /tmp/docker-image/docker_image-${{ env.PLATFORM_PAIR }}.tar
-      - run: docker image ls -a
-      - name: Start image ${{ matrix.image }} (${{ matrix.platform }})
-        run: docker run -d --platform=${{ matrix.platform }} --rm -v ${GITHUB_WORKSPACE}/${REDIRECT_CONFIG_FILE}:/etc/redirect/config.yaml ${{ env.DOCKER_IMAGE }}:${{ matrix.image }}-${{ env.PLATFORM_PAIR }}
+      - name: Run the ${{ matrix.rule }} tests against ${{ matrix.image }}
+        run: ./tests/run.sh "${{ matrix.image }}" "${{ matrix.rule }}"
         env:
-          IMAGE: ${{ steps.build.outputs.tag }}
-          REDIRECT_CONFIG_FILE: tests/rules/${{ matrix.rule }}/config.yaml
-      - name: Get running image ID
-        id: ps
-        run: printf "id=%s" $(docker ps --format "{{.ID}}") >> $GITHUB_OUTPUT
-        env:
-          IMAGE: ${{ steps.build.outputs.tag }}
-      - name: Get running image IP
-        id: inspect
-        run: printf "ip=%s" $(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' ${IMAGE_ID}) >> $GITHUB_OUTPUT
-        env:
-          IMAGE_ID: ${{ steps.ps.outputs.id }}
-      - name: Sleep 13 seconds before attempting to connect
-        run: sleep 13
-      - name: Test that redirect port is reachable
-        run: curl http://${IMAGE_IP}:7132/
-        env:
-          IMAGE_IP: ${{ steps.inspect.outputs.ip }}
-      - name: Test that metrics port is reachable
-        run: curl http://${IMAGE_IP}:7133/
-        env:
-          IMAGE_IP: ${{ steps.inspect.outputs.ip }}
-      - name: Run unit tests ${{ matrix.rule }} against ${{ matrix.image }}
-        run: docker run -i loadimpact/k6 run -u 100 -d 30s -e IMAGE_IP=${IMAGE_IP} -< ${SCRIPT_FILEIMAGE}
-        env:
-          IMAGE: ${{ matrix.image }}
-          IMAGE_IP: ${{ steps.inspect.outputs.ip }}
-          IMAGE_ID: ${{ steps.ps.outputs.id }}
-          SCRIPT_FILEIMAGE: ./tests/rules/${{ matrix.rule }}/unit.js
-      - name: Run metrics tests ${{ matrix.rule }} against ${{ matrix.image }}
-        run: docker run -i loadimpact/k6 run -u 1 -d 10s -e IMAGE_IP=${IMAGE_IP} -< ${SCRIPT_FILEIMAGE}
-        env:
-          IMAGE: ${{ matrix.image }}
-          IMAGE_IP: ${{ steps.inspect.outputs.ip }}
-          IMAGE_ID: ${{ steps.ps.outputs.id }}
-          SCRIPT_FILEIMAGE: ./tests/rules/${{ matrix.rule }}/metrics.js
-      - name: Docker logs for image ${{ matrix.image }}
-        run: docker logs ${IMAGE_ID}
-        env:
-          IMAGE_ID: ${{ steps.ps.outputs.id }}
+          IMAGE_REF: ${{ env.DOCKER_IMAGE }}:${{ matrix.image }}-${{ env.PLATFORM_PAIR }}
+          UNIT_USERS: 100
+          UNIT_DURATION: 30s
   push-image:
     if: (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/master'
     name: Push ${{ matrix.image }} to ${{ matrix.registry }}

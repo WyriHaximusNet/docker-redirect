@@ -45,4 +45,13 @@ export default function() {
         });
         errorRate.add(!result);
     });
+    group("path and query are kept for every method", function() {
+        let res = http.post("http://bbc.co.uk:7132/a%20b/c?d=e%26f&g=h", "body");
+        let result = check(res, {
+            "is status 301": (r) => r.status === 301,
+            "location header is set": (r) => r.headers.Location !== undefined,
+            "location header is set with correct value": (r) => r.headers.Location === "https://www.bbc.co.uk:7132/a%20b/c?d=e%26f&g=h",
+        });
+        errorRate.add(!result);
+    });
 };
