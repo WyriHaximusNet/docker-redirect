@@ -96,7 +96,7 @@ const nonWwwToWwwHandler = function (req, res) {
         return false;
     }
 
-    if (req.headers.host.indexOf('www.') === -1) {
+    if (req.headers.host.indexOf('www.') !== 0) {
         url.hostname = 'www.' + url.hostname;
 
         if ('enforceHttps' in yamlConfig && yamlConfig.enforceHttps === true) {
@@ -132,12 +132,20 @@ const defaultFallbackHandler = function (req, res) {
         }
     ).end('');
 
-    counter.inc({fromHost: new URL(fullUrl(req)).hostname, method: req.method, toHost: url.hostname});
+    counter.inc({fromHost: req.headers.host ? new URL(fullUrl(req)).hostname : '', method: req.method, toHost: url.hostname});
 
     return true;
 };
 
 const handler = function (req, res) {
+    // Node.js accepts Host headers that don't form a valid URL. Without this check one such request stops the server.
+    try {
+        new URL(fullUrl(req));
+    } catch (error) {
+        res.writeHead(400).end('');
+        return;
+    }
+
     let resp = hostsHandler(req, res);
     if (resp !== false) {
         return;

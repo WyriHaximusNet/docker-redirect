@@ -1,4 +1,4 @@
-defaultFallbackTarget: https://wwww.wyrihaximus.net/ # Redirect anything to we can't figure out what to do with
+defaultFallbackTarget: https://www.wyrihaximus.net/ # Anything we can't figure out what to do with is redirected here
 buildin:
   wwwToNonWww: false # Redirects www.wyrihaximus.net to wyrihaximus.net
   nonWwwToWww: true # Redirects wyrihaximus.net to www.wyrihaximus.net

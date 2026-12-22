@@ -25,7 +25,7 @@ require 'vendor/autoload.php';
 $yaml = Yaml::parseFile('/etc/redirect/config.yaml', Yaml::PARSE_OBJECT);
 
 if ($yaml['buildin']['wwwToNonWww'] === true && $yaml['buildin']['nonWwwToWww'] === true) {
-    fwrite(STDERR, 'wwwToNonWww and wwwToNonWww can\'t both be enabled at the same time!' . PHP_EOL);
+    fwrite(STDERR, 'wwwToNonWww and nonWwwToWww can\'t both be enabled at the same time!' . PHP_EOL);
     exit(1);
 }
 
@@ -58,7 +58,7 @@ $middleware[] = static function (ServerRequestInterface $request, callable $next
     return $response;
 };
 
-$metricsMiddleware[] = static fn (): ResponseInterface => new Response(200, ['Content-Type' => 'text/plain'], $registry->print(new Prometheus()));;
+$metricsMiddleware[] = static fn (): ResponseInterface => new Response(200, ['Content-Type' => 'text/plain'], $registry->print(new Prometheus()));
 
 if (isset($yaml['hosts']) && is_array($yaml['hosts']) && count($yaml['hosts']) > 0) {
     $middleware[] = static function (ServerRequestInterface $request, callable $next) use ($yaml): ResponseInterface {
@@ -131,7 +131,7 @@ if ($yaml['buildin']['nonWwwToWww'] === true) {
             return $next($request);
         }
 
-        if (stripos($host, 'wwww.') === 0) {
+        if (stripos($host, 'www.') === 0) {
             return $next($request);
         }
 
