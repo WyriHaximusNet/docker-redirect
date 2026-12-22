@@ -1,0 +1,6 @@
+.gradle
+.idea
+bin
+build
+Dockerfile
+HELP.md

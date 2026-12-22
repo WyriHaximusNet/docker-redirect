@@ -1,0 +1,8 @@
+defaultFallbackTarget: http://fallback.example.com/somewhere
+enforceHttps: true
+buildin:
+  wwwToNonWww: false
+  nonWwwToWww: true
+hosts:
+  old.example.com: new.example.com
+  counted.example.com: new.example.com

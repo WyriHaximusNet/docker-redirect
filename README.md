@@ -12,7 +12,7 @@ Docker image running an HTTP server that redirects all incoming requests based o
 
 To improve my personal knowledge of programming languages I build the same HTTP server, one that redirects incoming 
 requests according to the given config, in different languages. The plan was a new language every month of 2020. That 
-became two.
+became two, and in 2026 Java joined them.
 
 As I'm moving my personal projects onto kubernetes I needed a way to redirect `DOMAIN.TLD` to `www.DOMAIN.TLD`. Now 
 kubernetes already has support for this through [nginx.ingress.kubernetes.io/from-to-www-redirect](https://kubernetes.github.io/ingress-nginx/user-guide/nginx-configuration/annotations/#redirect-fromto-www). 
@@ -25,6 +25,7 @@ ensure the same behavior across languages, see [Tests](#tests).
 * `random` - Each time the images are built one of the images below is picked at random.
 * `reactphp` - Using [ReactPHP](https://reactphp.org/) (January 2020)
 * `nodejs` - Using [Node.js](https://nodejs.org/en/) (February 2020)
+* `springboot` - Using [Spring Boot](https://spring.io/projects/spring-boot) with WebFlux on Java 25 (December 2026)
 
 ## Configuration
 
@@ -57,6 +58,10 @@ Keep in mind that the configuration options are executed in the following order:
 
 The path and query are kept for the first two, the fallback always goes to exactly the configured URL. The 
 `buildin` rules skip IP addresses, and requests without a `Host` header go to the fallback. Every redirect is a `301`, whatever the HTTP method.
+
+Only the `Host` header decides where a request goes, `X-Forwarded-*` and `Forwarded` headers are ignored. Behind a proxy 
+that ends TLS, like most Kubernetes ingresses, requests arrive as plain HTTP, so set `enforceHttps: true` to keep 
+clients on HTTPS.
 
 ## Usage
 
@@ -92,7 +97,8 @@ The tests describe what a redirect server has to do, not how, so every image has
 * [`tests/rules`](tests/rules) holds a directory per rule, each with a configuration, a k6 script for the redirects, and 
 one for the metrics.
 * [`tests/run.sh`](tests/run.sh) starts an image with each of those configurations and runs the scripts against it. It 
-also checks that broken requests don't take the server down, and that it stops when asked to.
+also checks that odd requests (no `Host`, a broken `Host`) don't take the server down, that unencoded `| { }`, a lone 
+`%` and a 6000 character URL still get a `301`, and that it stops when asked to.
 
 CI runs that script for every image, rule, and processor architecture. To run it locally you only need Docker, `curl`, 
 and `nc`:
@@ -103,10 +109,14 @@ tests/run.sh nodejs customHosts      # only one rule
 tests/run.sh all                     # everything
 ```
 
+The `springboot` image also has JUnit tests in [`images/springboot/src/test`](images/springboot/src/test). They run 
+while its image builds, or on their own with `./gradlew test` in `images/springboot` (needs a JDK 25).
+
 ### Adding a language
 
 Create `images/LANGUAGE` with a `Dockerfile` that listens on both [ports](#ports) and reads `/etc/redirect/config.yaml`, 
-and keep going until `tests/run.sh LANGUAGE` passes. CI picks up the new directory by itself.
+and keep going until `tests/run.sh LANGUAGE` passes. CI picks up the new directory by itself and publishes it as the 
+`LANGUAGE` tag, so add it to [Provided tags](#provided-tags).
 
 ## License
 
