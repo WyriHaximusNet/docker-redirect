@@ -30,6 +30,7 @@ trap cleanup EXIT
 pass() { echo "  ok    $1"; }
 fail() { echo "  FAIL  $1"; failures=$((failures + 1)); }
 
+# Sends $1 as a printf format: write \r\n for CRLF and %% for a single %.
 # Prints "<status> <location>", and nothing at all when the connection is dropped.
 raw_request() {
     printf "$1" | timeout 5 nc "$ip" 7132 | tr -d '\r' \
@@ -57,13 +58,19 @@ k6() {
 
 # A broken request from a client must never take the server down.
 robustness() {
-    local answer fallback
+    local answer fallback long_query
     # Every rule ends up with this one once enforceHttps has been applied
     fallback="301 https://blog.wyrihaximus.net/"
     answer="$(raw_request 'GET /x HTTP/1.0\r\n\r\n')"
     case "$answer" in "$fallback"|400*) pass "request without Host: $answer" ;; *) fail "request without Host got '${answer:-no answer}'" ;; esac
     answer="$(raw_request 'GET /x HTTP/1.1\r\nHost: a b\r\nConnection: close\r\n\r\n')"
     case "$answer" in "$fallback"|400*) pass "request with a broken Host: $answer" ;; *) fail "request with a broken Host got '${answer:-no answer}'" ;; esac
+    # Browsers send | { } and a lone % in a query as they are, and those requests still have to be redirected
+    answer="$(raw_request 'GET /x?q=a|b&p=50%%&f={x} HTTP/1.1\r\nHost: example.com\r\nConnection: close\r\n\r\n')"
+    case "$answer" in 301*) pass "request with | { } and a lone %: ${answer%% *}" ;; *) fail "request with | { } and a lone % got '${answer:-no answer}'" ;; esac
+    long_query="$(printf '%6000s' '' | tr ' ' a)"  # 6000 times the letter a
+    answer="$(raw_request "GET /x?q=$long_query HTTP/1.1\r\nHost: example.com\r\nConnection: close\r\n\r\n")"
+    case "$answer" in 301*) pass "request with a 6000 character URL: ${answer%% *}" ;; *) fail "request with a 6000 character URL got '${answer:0:40}'" ;; esac
     if curl -s -o /dev/null --max-time 5 "http://$ip:7132/"; then pass "still answers afterwards"; else fail "server is gone after a broken request"; fi
 }
 
