@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "abf78cf5b57da082ab5ed46ef6939ec2",
+    "content-hash": "051b86351d20cbd0e29d8aa80b8ac032",
     "packages": [
         {
             "name": "evenement/evenement",
@@ -1441,7 +1441,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-09-16T14:15:10+00:00"
+            "time": "2026-09-16T14:15:10+00:00",
+            "published-time": "2026-11-04T11:25:34+00:00"
         },
         {
             "name": "symfony/polyfill-ctype",
@@ -1524,7 +1525,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-04-10T16:19:22+00:00"
+            "time": "2026-04-10T16:19:22+00:00",
+            "published-time": "2026-04-26T14:44:50+00:00"
         },
         {
             "name": "symfony/polyfill-mbstring",
@@ -1609,7 +1611,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-05T12:29:41+00:00"
+            "time": "2026-12-05T12:29:41+00:00",
+            "published-time": "2026-12-05T15:40:28+00:00"
         },
         {
             "name": "symfony/yaml",
@@ -1904,7 +1907,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-21T07:59:46+00:00"
+            "time": "2026-12-21T07:59:46+00:00",
+            "published-time": "2026-12-21T08:00:16+00:00"
         },
         {
             "name": "wyrihaximus/constants",
@@ -2005,7 +2009,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-17T14:53:31+00:00"
+            "time": "2026-12-17T14:53:31+00:00",
+            "published-time": "2026-12-17T14:54:06+00:00"
         },
         {
             "name": "wyrihaximus/metrics",
@@ -2224,7 +2229,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2024-10-12T14:20:51+00:00"
+            "time": "2024-10-12T14:20:51+00:00",
+            "published-time": "2024-10-12T14:24:29+00:00"
         }
     ],
     "packages-dev": [],
@@ -2240,5 +2246,5 @@
     "platform-overrides": {
         "php": "8.3.13"
     },
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }
