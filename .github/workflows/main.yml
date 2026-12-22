@@ -134,9 +134,13 @@ jobs:
         with:
           name: docker-image-${{ matrix.image }}-${{ env.PLATFORM_PAIR }}
           path: /tmp/docker-image
-      - run: docker load --input /tmp/docker-image/docker_image-${{ env.PLATFORM_PAIR }}.tar
+      # Trivy reads a docker save archive through go-containerregistry, which uses the compression of the first layer for every layer.
+      # With Docker's containerd image store the archive mixes uncompressed base image layers with gzipped build layers,
+      # and the scan fails with "invalid tar header". The unpacked archive is also an OCI layout, which gives the compression of each layer.
+      - run: mkdir /tmp/oci-image && tar -xf /tmp/docker-image/docker_image-${{ env.PLATFORM_PAIR }}.tar -C /tmp/oci-image
+      - run: test -f /tmp/oci-image/index.json
       - run: rm -Rf /tmp/docker-image/
-      - run: echo -e "${{ env.DOCKER_IMAGE }}:${{ matrix.image }}-${{ env.PLATFORM_PAIR }}" | xargs -I % sh -c 'docker run -v /tmp/trivy:/var/lib/trivy -v /var/run/docker.sock:/var/run/docker.sock -t aquasec/trivy:latest --cache-dir /var/lib/trivy image --exit-code 1 --no-progress --format table %'
+      - run: docker run -v /tmp/trivy:/var/lib/trivy -v /tmp/oci-image:/oci-image:ro -t aquasec/trivy:latest --cache-dir /var/lib/trivy image --exit-code 1 --no-progress --format table --input /oci-image
   tests:
     name: Test ${{ matrix.image }} against ${{ matrix.rule }} (${{ matrix.platform }})
     needs:
