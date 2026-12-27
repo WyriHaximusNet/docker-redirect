@@ -1,10 +1,10 @@
-FROM node:24-alpine AS install-dependencies
+FROM node:24.24.0-alpine AS install-dependencies
 
 WORKDIR /opt/app
 COPY ./package.json ./package-lock.json /opt/app/
 RUN npm ci --omit=dev
 
-FROM node:24-alpine
+FROM node:24.24.0-alpine
 
 # npm and friends are only needed to install, leaving them out leaves their vulnerabilities out as well
 RUN set -x \
